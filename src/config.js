@@ -8,8 +8,9 @@ if (prod) {
   if (!E.WEB_ORIGIN) throw new Error('WEB_ORIGIN production mein zaroori hai');
 }
 
-// Dev mein localhost + LAN (phone se test) origins allowed; production mein sirf WEB_ORIGIN
-const isAllowedOrigin = (o) => !o || o === (E.WEB_ORIGIN || 'http://localhost:3000') || (!prod && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[\w-]+\.local)(:\d+)?$/.test(o));
+// Dev mein localhost + LAN (phone se test) origins allowed; production mein WEB_ORIGIN (comma-separated allowed)
+const allowedOrigins = (E.WEB_ORIGIN || 'http://localhost:3000').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+const isAllowedOrigin = (o) => !o || allowedOrigins.includes(o) || (!prod && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[\w-]+\.local)(:\d+)?$/.test(o));
 
 module.exports = {
   isAllowedOrigin,
@@ -17,7 +18,7 @@ module.exports = {
   prod,
   port: +E.PORT || 4000,
   mongoUri: E.MONGO_URI || 'mongodb://127.0.0.1:27017/footwear_sos',
-  webOrigin: E.WEB_ORIGIN || 'http://localhost:3000',
+  webOrigin: allowedOrigins[0] || 'http://localhost:3000',
   apiPublicUrl: E.API_PUBLIC_URL || `http://localhost:${+E.PORT || 4000}`,
   jwtSecret: E.JWT_SECRET || 'dev-secret-change-me',
   cookie: {
