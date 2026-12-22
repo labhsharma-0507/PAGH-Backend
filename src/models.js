@@ -23,7 +23,7 @@ const User = M('User', {
   failedLogins: { type: Number, default: 0 }, lockUntil: Date,
   prefs: { email: { type: Boolean, default: true }, sms: { type: Boolean, default: true }, whatsapp: { type: Boolean, default: false } },
   googleId: { type: String, unique: true, sparse: true }, mustChangePassword: Boolean,
-  brandId: OID, emailVerifyHash: String, emailVerifyExp: Date, lastLoginAt: Date, deletedAt: Date,
+  brandId: OID, emailVerifyHash: String, emailVerifyExp: Date, resetTokenHash: String, resetTokenExp: Date, lastLoginAt: Date, deletedAt: Date,
 });
 const Session = M('Session', { userId: OID, family: String, hash: { type: String, index: true }, revoked: Boolean, ua: String, ip: String, expiresAt: Date });
 const Otp = M('Otp', { target: String, purpose: String, codeHash: String, attempts: { type: Number, default: 0 }, expiresAt: Date }, [{ target: 1, purpose: 1 }]);

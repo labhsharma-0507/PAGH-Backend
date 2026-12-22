@@ -118,14 +118,25 @@ R.post('/otp/verify', auth(), ah(async (q, r) => {
 R.post('/forgot', limiter(15 * 60e3, 10), ah(async (q, r) => {
   const u = await User.findOne({ email: String(q.body.email || '').toLowerCase() });
   if (!u || u.status !== 'active') return r.json({ ok: true });
-  r.json({ ok: true, devCode: await sendOtp(u, await otp.mk('reset:' + u.email, 'reset')) });
+  const t = token(24);
+  await User.updateOne({ _id: u._id }, { resetTokenHash: sha(t), resetTokenExp: new Date(Date.now() + 30 * 60e3) });
+  const link = `${cfg.webOrigin}/reset-password?token=${t}`;
+  await notify(u._id, 'PASSWORD_RESET_LINK', { link });
+  if (!cfg.prod && !cfg.mail.resendKey) console.log('[dev reset link]', u.email, link);
+  r.json({ ok: true, devLink: !cfg.prod && !cfg.mail.resendKey ? link : undefined });
 }));
 R.post('/reset', limiter(15 * 60e3, 10), ah(async (q, r) => {
-  const u = await User.findOne({ email: String(q.body.email || '').toLowerCase() });
   const pw = Password.safeParse(String(q.body.password || ''));
   if (!pw.success) throw bad(pw.error.issues[0].message);
-  if (!u || !(await otp.check('reset:' + u.email, 'reset', String(q.body.code)))) throw bad('Code galat ya expire');
-  await User.updateOne({ _id: u._id }, { hash: await bcrypt.hash(pw.data, 12), failedLogins: 0, lockUntil: null });
+  let u = null;
+  if (q.body.token) {
+    u = await User.findOne({ resetTokenHash: sha(String(q.body.token)), resetTokenExp: { $gt: new Date() } });
+    if (!u) throw bad('Reset link galat ya expire ho gaya');
+  } else {
+    u = await User.findOne({ email: String(q.body.email || '').toLowerCase() });
+    if (!u || !(await otp.check('reset:' + u.email, 'reset', String(q.body.code)))) throw bad('Code galat ya expire');
+  }
+  await User.updateOne({ _id: u._id }, { hash: await bcrypt.hash(pw.data, 12), failedLogins: 0, lockUntil: null, $unset: { resetTokenHash: 1, resetTokenExp: 1 } });
   await Session.updateMany({ userId: u._id }, { revoked: true });
   audit({ user: { id: u._id, role: u.role }, ip: q.ip, headers: q.headers }, 'PASSWORD_RESET', 'User', u._id);
   r.json({ ok: true });

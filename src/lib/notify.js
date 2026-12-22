@@ -30,6 +30,7 @@ const MSG = {
   CONDITION_DISPUTE: { hg: ['Condition dispute', 'Order {orderNo} ki condition report par dispute aaya.'], en: ['Condition dispute', 'Dispute on condition report for {orderNo}.'] },
   VERDICT_REVIEWED: { hg: ['Expert review ho gaya', 'Aapke verdict ka expert review ready hai: {verdict}.'], en: ['Expert review done', 'Your verdict review is ready: {verdict}.'] },
   EMAIL_VERIFY: { hg: ['Email verify karo', 'Is link se email verify karo: {link}'], en: ['Verify your email', 'Verify your email: {link}'] },
+  PASSWORD_RESET_LINK: { hg: ['Password reset link', 'Naya password set karne ke liye is link par click karo (30 min valid): {link}'], en: ['Reset your password', 'Click this link to set a new password (valid for 30 minutes): {link}'] },
   SHOP_ORDER_UPDATE: { hg: ['Shop order update', 'Shop order {orderNo}: {status}. {tracking}'], en: ['Shop order update', 'Shop order {orderNo}: {status}. {tracking}'] },
   PAYOUT_PAID: { hg: ['Payout ho gaya', 'Order {orderNo} ka payout Rs {amount} release hua (ref {reference}).'], en: ['Payout released', 'Payout Rs {amount} released for {orderNo} (ref {reference}).'] },
   WARRANTY_REDO: { hg: ['Redo order', 'Warranty claim approve: redo order {orderNo} ban gaya.'], en: ['Redo order created', 'Warranty approved: redo order {orderNo} created.'] },
