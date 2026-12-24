@@ -2,9 +2,41 @@ const express = require('express');
 const M = require('../models');
 const { crud } = require('../lib/crud');
 const { auth } = require('../middleware/auth');
-const { bad, ah } = require('../lib/util');
+const { bad, ah, clean, str, limiter } = require('../lib/util');
 const R = express.Router();
 const pickLang = (o, lang) => (o && (o[lang] || o.hg || o.en || Object.values(o)[0])) || '';
+
+// Lightweight telemetry tracking (traffic, registration, conversions, client errors)
+R.post('/track', limiter(60e3, 120), ah(async (q, r) => {
+  const b = clean(q.body || {});
+  const type = ['PAGE_VIEW', 'SIGNUP', 'CONVERSION', 'CLIENT_ERROR'].includes(b.type) ? b.type : null;
+  if (!type) return r.json({ ok: false });
+  await M.Telemetry.create({
+    type,
+    path: str(b.path || '', 120),
+    label: str(b.label || '', 160),
+    value: typeof b.value === 'number' && Number.isFinite(b.value) ? b.value : undefined,
+    meta: b.meta && typeof b.meta === 'object' ? b.meta : undefined,
+  });
+  r.json({ ok: true });
+}));
+
+// Customer feedback collection (open to guests and logged-in users)
+R.post('/feedback', limiter(15 * 60e3, 15), ah(async (q, r) => {
+  const b = clean(q.body || {});
+  const rating = Number(b.rating);
+  const message = str(b.message || '', 1000);
+  if (!(rating >= 1 && rating <= 5) || !message) throw bad('Rating (1-5) and message are required');
+  await M.Feedback.create({
+    name: str(b.name || 'Guest', 80),
+    email: str(b.email || '', 120),
+    rating,
+    category: str(b.category || 'general', 40),
+    message,
+    page: str(b.page || '/', 120),
+  });
+  r.json({ ok: true });
+}));
 
 R.get('/guides', auth(), ah(async (q, r) => {
   const f = { status: 'PUBLISHED' }; if (q.query.material) f.material = String(q.query.material);

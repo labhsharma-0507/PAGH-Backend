@@ -122,8 +122,16 @@ const AdEvent = M('AdEvent', { campaignId: OID, productId: OID, type: String, pl
 const Guide = M('Guide', { slug: { type: String, unique: true }, title: Object, body: Object, material: String, tags: [String], seo: Object, status: { type: String, default: 'PUBLISHED' } });
 const Page = M('Page', { slug: { type: String, unique: true }, title: Object, body: Object, status: { type: String, default: 'PUBLISHED' }, needsLegalReview: Boolean });
 const Audit = M('Audit', { actorId: OID, role: String, action: String, entity: String, entityId: String, before: Object, after: Object, ip: String, ua: String }, [{ createdAt: -1 }, { actorId: 1 }]);
+const Telemetry = M('Telemetry', {
+  type: { type: String, index: true, enum: ['PAGE_VIEW', 'SIGNUP', 'CONVERSION', 'CLIENT_ERROR', 'SERVER_ERROR'] },
+  path: String, label: String, value: Number, meta: Object, userId: OID,
+}, [{ type: 1, createdAt: -1 }]);
+const Feedback = M('Feedback', {
+  userId: OID, name: String, email: String, rating: Number, category: String, message: String, page: String,
+}, [{ createdAt: -1 }]);
 
 module.exports = {
   mongoose, User, Session, Otp, Address, Shoe, VerdictRule, VerdictRequest, Setting, RateItem, Order, Quote, Cond, Custody, Payment, Ledger,
   Plan, Warranty, Claim, Review, Notif, Partner, Job, Payout, Brand, Batch, Product, ShopOrder, Advertiser, Campaign, AdEvent, Guide, Page, Audit,
+  Telemetry, Feedback,
 };

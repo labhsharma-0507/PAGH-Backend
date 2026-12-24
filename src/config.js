@@ -29,6 +29,8 @@ module.exports = {
   admin: { email: E.ADMIN_EMAIL || 'admin@footwearsos.in', password: E.ADMIN_PASSWORD || 'Admin@12345' },
   razorpay: { keyId: E.RAZORPAY_KEY_ID, keySecret: E.RAZORPAY_KEY_SECRET, webhookSecret: E.RAZORPAY_WEBHOOK_SECRET },
   googleClientId: E.GOOGLE_CLIENT_ID || null,
+  gaMeasurementId: E.GA_MEASUREMENT_ID || null,
+  gscVerification: E.GSC_VERIFICATION || null,
   // AI: OpenRouter (free models chalte hain). OPENROUTER_MODELS comma-separated fallback list.
   ai: { key: E.OPENROUTER_API_KEY, models: (E.OPENROUTER_MODELS || 'openrouter/free,google/gemma-3-27b-it:free').split(',').map((s) => s.trim()).filter(Boolean) },
   mail: { resendKey: E.RESEND_KEY, from: E.MAIL_FROM || 'Footwear SOS <onboarding@resend.dev>' },

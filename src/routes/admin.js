@@ -56,6 +56,40 @@ async function analytics() {
     revenueMix: { services: revenue, shop: shopRevenue, ads: adRevenue }, customers: users,
   };
 }
+R.get('/admin/reports', admin('analytics'), ah(async (q, r) => {
+  const since = new Date(Date.now() - 14 * DAY);
+  const [recentUsers, recentOrders, events, recentErrors, feedbacks] = await Promise.all([
+    M.User.find({ createdAt: { $gte: since }, role: 'customer' }, 'createdAt').lean(),
+    M.Order.find({ createdAt: { $gte: since } }, 'createdAt total').lean(),
+    M.Telemetry.find({ createdAt: { $gte: since } }, 'type path label value createdAt').lean(),
+    M.Telemetry.find({ type: { $in: ['CLIENT_ERROR', 'SERVER_ERROR'] } }).sort('-createdAt').limit(15).lean(),
+    M.Feedback.find().sort('-createdAt').limit(20).lean(),
+  ]);
+  const days = {};
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * DAY).toISOString().slice(0, 10);
+    days[d] = { date: d, signups: 0, pageViews: 0, conversions: 0, orders: 0 };
+  }
+  for (const u of recentUsers) { const d = new Date(u.createdAt).toISOString().slice(0, 10); if (days[d]) days[d].signups++; }
+  for (const o of recentOrders) { const d = new Date(o.createdAt).toISOString().slice(0, 10); if (days[d]) days[d].orders++; }
+  const topPagesMap = {};
+  let totalViews = 0, totalSignups = 0, totalConversions = 0;
+  for (const e of events) {
+    const d = new Date(e.createdAt).toISOString().slice(0, 10);
+    if (e.type === 'PAGE_VIEW') { totalViews++; if (days[d]) days[d].pageViews++; topPagesMap[e.path || '/'] = (topPagesMap[e.path || '/'] || 0) + 1; }
+    if (e.type === 'SIGNUP') totalSignups++;
+    if (e.type === 'CONVERSION') { totalConversions++; if (days[d]) days[d].conversions++; }
+  }
+  const topPages = Object.entries(topPagesMap).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, views]) => ({ path, views }));
+  const avgFeedbackRating = feedbacks.length ? +(feedbacks.reduce((s, f) => s + (f.rating || 0), 0) / feedbacks.length).toFixed(2) : null;
+  r.json({
+    uptime: { uptimeSec: Math.round(process.uptime()), dbConnected: M.mongoose.connection.readyState === 1, memoryMb: Math.round(process.memoryUsage().rss / 1048576) },
+    traffic: { totalViews, totalSignups, totalConversions, topPages },
+    dailyAcquisition: Object.values(days),
+    errors: { count14d: events.filter((e) => e.type === 'CLIENT_ERROR' || e.type === 'SERVER_ERROR').length, recent: recentErrors },
+    feedback: { avgRating: avgFeedbackRating, total: feedbacks.length, items: feedbacks },
+  });
+}));
 R.get('/admin/analytics', admin('analytics'), ah(async (q, r) => {
   const a = await analytics();
   if (q.query.format === 'csv') {
